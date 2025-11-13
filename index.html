@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hindu Journey — et lite læringsspill</title>
+  <style>
+    :root{font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    body{background: linear-gradient(180deg,#fffaf0,#f0f8ff);margin:0;padding:20px;display:flex;flex-direction:column;align-items:center}
+    .card{width:900px;max-width:95%;background:#ffffffcc;border-radius:12px;box-shadow:0 8px 30px rgba(20,20,40,0.08);padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center}
+    h1{margin:0;font-size:22px}
+    .stats{display:flex;gap:12px;align-items:center}
+    .stat{background:#f7fafc;padding:8px 12px;border-radius:10px;border:1px solid #eef2f7}
+    #board{margin-top:14px;display:grid;grid-template-columns:1fr 320px;gap:14px}
+    #playArea{min-height:360px;padding:12px;border-radius:10px;border:1px dashed #e6eef8;background:linear-gradient(180deg,#fff,#f7fbff)}
+    #sidebar{padding:12px;border-radius:10px;background:#fff;border:1px solid #eef3fb}
+    .choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    button.choice{padding:10px;border-radius:8px;border:0;background:#0b63c6;color:white;font-weight:600;cursor:pointer}
+    button.choice.secondary{background:#6b7280}
+    .log{margin-top:10px;height:140px;overflow:auto;border-radius:8px;padding:8px;background:#fbfdff;border:1px solid #eef6ff}
+    .info{font-size:13px;color:#334155}
+    footer{margin-top:12px;font-size:13px;color:#475569}
+    .tag{display:inline-block;background:#eef2ff;padding:4px 8px;border-radius:999px;font-size:12px;color:#0b63c6;margin-right:6px}
+    .spiritual{font-weight:700;color:#0f5132}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <header>
+      <div>
+        <h1>Hindu Journey — lær om samsara, karma og dharma</h1>
+        <div class="info">Et enkelt, lærerikt tekstbasert spill hvor valg påvirker karma, gjenfødsel og åndelig vekst.</div>
+      </div>
+      <div class="stats">
+        <div class="stat">Liv: <span id="life">1</span></div>
+        <div class="stat">Karma: <span id="karma">0</span></div>
+        <div class="stat">Dharma: <span id="dharma">0</span></div>
+        <div class="stat">Spiritualitet: <span id="spirit">0</span></div>
+      </div>
+    </header>
+
+    <div id="board">
+      <div id="playArea">
+        <div id="scene"><p>Velkommen til reisen. Du er nå i et liv. Hvert valg gir eller tar poeng — disse bestemmer din karma og om du beveger deg nærmere moksha (frigjøring) eller omsatt i samsara (gjenfødelse).</p></div>
+
+        <div class="choices" id="choices"></div>
+
+        <div class="log" id="log"></div>
+      </div>
+
+      <aside id="sidebar">
+        <div><span class="tag">samsara</span><span class="tag">karma</span><span class="tag">dharma</span></div>
+        <h3>Informasjon</h3>
+        <p class="info">Forklaringer:
+          <ul>
+            <li><strong>Samsara:</strong> syklusen av fødsel, død og gjenfødsel.</li>
+            <li><strong>Karma:</strong> resultat av handlinger — gode handlinger øker positiv karma.</li>
+            <li><strong>Dharma:</strong> din plikt/rolle — handlinger i tråd med dharma gir stabilitet.</li>
+          </ul>
+        </p>
+
+        <h4>Møt mennesker</h4>
+        <p class="info">Du vil møte forskjellige karakterer: tilhengere av Hare Krishna, arbeidsinnvandrere, folk fra majoritets- og minoritetsreligioner. Spillet oppfordrer til respekt og mangfold.</p>
+
+        <div style="margin-top:8px">
+          <button class="choice secondary" id="btnReset">Start på nytt</button>
+        </div>
+
+        <div style="margin-top:12px;font-size:13px;color:#334155">
+          <strong>Merk:</strong> Dette spillet er ment å være pedagogisk og respekterer hinduistisk tradisjon og mangfold. Det forenkler komplekse ideer for å gjøre dem tilgjengelige.
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Laget for deg — trykk på valg for å se konsekvenser. Vil du se mer detaljert info om begrepene, klikk «Forklar» når den dukker opp.
+    </footer>
+  </div>
+
+  <script>
+    // Spillelogikk
+    const state = {
+      life: 1,
+      karma: 0,
+      dharma: 0,
+      spirit: 0,
+      log: []
+    }
+
+    const elements = {
+      life: document.getElementById('life'),
+      karma: document.getElementById('karma'),
+      dharma: document.getElementById('dharma'),
+      spirit: document.getElementById('spirit'),
+      choices: document.getElementById('choices'),
+      log: document.getElementById('log'),
+      scene: document.getElementById('scene')
+    }
+
+    function updateUI(){
+      elements.life.textContent = state.life;
+      elements.karma.textContent = state.karma;
+      elements.dharma.textContent = state.dharma;
+      elements.spirit.textContent = state.spirit;
+      elements.log.innerHTML = state.log.map(l => `<div>${l}</div>`).join('');
+    }
+
+    function pushLog(text){
+      state.log.unshift(text);
+      if(state.log.length>100) state.log.pop();
+      updateUI();
+    }
+
+    // Hjelpefunksjoner
+    function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+
+    // Scenetyper — pedagogiske valg
+    const scenes = [
+      function meetingTemple(){
+        elements.scene.innerHTML = `<p>Du går forbi et tempel og møter en gruppe tilhengere som synger mantra. En person inviterer deg til å lære et mantra.</p>`;
+        setChoices([
+          {text:'Lytt og lær mantra (øk spirit & dharma)',action:()=>{state.spirit+=2;state.dharma+=1;pushLog('Du lærte et mantra — økt spiritualitet og dharma.');nextLifeChance();}},
+          {text:'Fortsett videre (nøytral)',action:()=>{pushLog('Du gikk videre uten å stoppe. Ingen endring.');nextScene()}},
+          {text:'Hjelp dem dele mat (øk karma og dharma)',action:()=>{state.karma+=2;state.dharma+=1;pushLog('Du hjalp til — positiv karma.');nextLifeChance()}}
+        ]);
+      },
+
+      function meetingWorker(){
+        elements.scene.innerHTML = `<p>Du møter en arbeidsinnvandrer som sliter med arbeid og språk. De spør om råd eller hjelp.</p>`;
+        setChoices([
+          {text:'Hjelp dem med råd/oversettelse (øk karma)',action:()=>{state.karma+=3;pushLog('Du hjalp en arbeidsinnvandrer — stor positiv karma.');nextLifeChance();}},
+          {text:'Ignorer (negativ karma)',action:()=>{state.karma-=2;pushLog('Du valgte å ignorere — noe negativ karma.');nextScene()}},
+          {text:'Introducer dem til et lokalt fellesskap (øk dharma & mangfold)',action:()=>{state.dharma+=2;state.karma+=1;pushLog('Du introduserte dem til lokalsamfunnet — økt dharma og karma.');nextLifeChance();}}
+        ]);
+      },
+
+      function meetingMinority(){
+        elements.scene.innerHTML = `<p>Du møter noen fra en minoritetsreligion og har en samtale om tro og tradisjoner.</p>`;
+        setChoices([
+          {text:'Lytt med respekt (øk karma & spirit)',action:()=>{state.karma+=2;state.spirit+=1;pushLog('Å lytte med respekt fremmer forståelse og positiv karma.');nextLifeChance();}},
+          {text:'Debatthevder (kan skade relasjoner)',action:()=>{state.karma-=1;pushLog('En konflikt oppsto — litt negativ karma.');nextScene()}},
+          {text:'Lær noe nytt og del videre (øk dharma & mangfold)',action:()=>{state.dharma+=1;state.karma+=1;pushLog('Du lærte og delte — bidrar til mangfold og dharma.');nextLifeChance();}}
+        ]);
+      },
+
+      function moralChoice(){
+        elements.scene.innerHTML = `<p>En situasjon oppstår: En nabo trenger hjelp med å betale en regning. Du har litt ekstra penger.</p>`;
+        setChoices([
+          {text:'Gi en del (øk karma mye)',action:()=>{state.karma+=4;pushLog('Din gavmildhet ga stor positiv karma.');nextLifeChance();}},
+          {text:'Lån dem penger (mellom)',action:()=>{state.karma+=2;pushLog('Du lånte penger — positiv karma.');nextScene()}},
+          {text:'Avbøy — bruk pengene til ditt eget (negativ)',action:()=>{state.karma-=3;pushLog('Du sa nei — negativ karma.');nextScene()}},
+        ]);
+      }
+    ];
+
+    function setChoices(opts){
+      elements.choices.innerHTML = '';
+      opts.forEach((o,i)=>{
+        const b = document.createElement('button');
+        b.className = 'choice';
+        b.textContent = o.text;
+        b.onclick = ()=>{ o.action(); updateUI(); }
+        elements.choices.appendChild(b);
+      });
+      // ekstra forklaring-knapp
+      const explain = document.createElement('button');
+      explain.className = 'choice secondary';
+      explain.textContent = 'Forklar begrepene i denne scenen';
+      explain.onclick = ()=>{ explainScene(); }
+      elements.choices.appendChild(explain);
+    }
+
+    function explainScene(){
+      const explanation = `Forklaringer:
+
+- Samsara: Livets kretsløp av fødsel og gjenfødsel. Handlingene dine (karma) påvirker neste liv.
+- Karma: Handlinger gir resultater. Gode handlinger fører til bedre utsikter i neste liv; dårlige handlinger fører til utfordringer.
+- Dharma: Din plikt eller rolle. Å handle i henhold til dharma skaper orden og mening.`;
+      alert(explanation);
+    }
+
+    function nextScene(){
+      const f = scenes[rand(0,scenes.length-1)];
+      f();
+    }
+
+    function nextLifeChance(){
+      // Hver gang du gjør en signifikant handling; sjekk om karma/dharma passerer terskler for gjenfødsel eller moksha
+      // enkel modell: hvis karma + dharma + spirit er stort nok, sjanse for å nærme seg moksha
+      const score = state.karma + state.dharma + state.spirit;
+      if(score >= 12){
+        // sjanse for frigjøring
+        if(rand(1,100) <= 25){
+          // moksha
+          elements.scene.innerHTML = `<p class="spiritual">Du oppnådde et glimt av <strong>moksha</strong> — frigjøring fra samsara. Gratulerer. Dette representerer å leve i samsvar med dharma og opparbeide positiv karma.</p>`;
+          pushLog('Du nærmet deg frigjøring (moksha). Spillet tilbyr avslutning eller fortsett.');
+          setChoices([
+            {text:'Avslutt reisen (ta imot moksha)', action:()=>{pushLog('Du gikk inn i frigjøring — spillet avsluttes.'); elements.choices.innerHTML='';}},
+            {text:'Fortsett å lære (fortsett som mentor)', action:()=>{state.spirit+=2;state.karma+=1;pushLog('Du valgte å bruke din erfaring for å hjelpe andre.');updateUI();nextScene();}}
+          ]);
+          return;
+        }
+      }
+
+      // Hvis karma lav — negativ gjenfødsel
+      if(state.karma <= -6){
+        rebirth('vanskelig');
+        return;
+      }
+
+      // vanlig gjenfødsel trigg av livsøkninger
+      if(state.life >= 3 || rand(1,100) < 20){
+        rebirth('normal');
+        return;
+      }
+
+      // ellers fortsett
+      nextScene();
+    }
+
+    function rebirth(type){
+      // simple rebirth narrative
+      if(type === 'vanskelig'){
+        state.life = 1;
+        state.karma = Math.max(-10, Math.floor(state.karma/2));
+        state.dharma = Math.max(0, Math.floor(state.dharma/2));
+        state.spirit = Math.max(0, Math.floor(state.spirit/2));
+        pushLog('Dårlig karma fører til en tøffere gjenfødsel. Du starter et nytt liv med utfordringer.');
+        elements.scene.innerHTML = `<p>Du ble gjenfødt i et liv med flere prøvelser. Dette oppmuntrer til rett handling for å bygge opp god karma igjen.</p>`;
+        nextScene();
+      } else {
+        state.life += 1;
+        // noe positiv utvikling
+        state.karma = Math.floor(state.karma/1.5);
+        state.dharma = Math.floor(state.dharma/1.2);
+        pushLog(`Du gikk videre i samsara — velkommen til liv ${state.life}.`);
+        elements.scene.innerHTML = `<p>En ny form av liv. Hvert liv gir nye muligheter til å øve dharma og forbedre karma.</p>`;
+        nextScene();
+      }
+      updateUI();
+    }
+
+    // start
+    function startGame(){
+      state.life = 1; state.karma = 0; state.dharma = 0; state.spirit = 0; state.log = [];
+      pushLog('Spillet startet — velkommen!');
+      nextScene();
+    }
+
+    document.getElementById('btnReset').onclick = startGame;
+
+    // init
+    startGame();
+
+  </script>
+</body>
+</html>
